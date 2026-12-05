@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naive Bayes spam classifier · Gen AI and LLMs</title>
+<meta name="description" content="Reads an email word by word and updates P(spam) with each word&#x27;s evidence.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Naive Bayes spam classifier</h1>
+<p class="lede">Reads an email word by word and updates P(spam) with each word&#x27;s evidence.</p>
+<div class="stage">
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.kw{border-radius:4px;padding:0 2px;transition:background .3s,box-shadow .3s}
+.kw.s{background:rgba(216,90,48,.22)}.kw.h{background:rgba(29,158,117,.22)}
+.kw.on{box-shadow:0 0 0 1.5px #D85A30}
+.row{display:grid;grid-template-columns:68px minmax(0,1fr) 78px;gap:8px;align-items:center;font-size:12px;height:22px;animation:fi .3s}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.track{position:relative;height:10px}
+.track:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-strong)}
+.bar{position:absolute;top:0;height:10px;border-radius:3px;transition:width .35s}
+.samples button{font-size:12px;padding:4px 10px}
+.samples button.sel{background:var(--fill-ghost-selected)}
+</style>
+<h2 class="sr-only">Interactive Naive Bayes spam classifier that scores sample emails word by word and updates the probability of spam, with the per-word evidence formula shown below.</h2>
+<div class="samples" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">
+<button onclick="pickSample(0)">Prize winner</button>
+<button onclick="pickSample(1)">Project meeting</button>
+<button onclick="pickSample(2)">Invoice</button>
+<button onclick="pickSample(3)">Free lunch</button>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+<div>
+<div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:10px 14px;min-height:96px">
+<div id="subj" style="font-size:14px;font-weight:500;margin-bottom:4px"></div>
+<div id="body" style="font-size:13px;line-height:1.7;color:var(--text-secondary)"></div>
+</div>
+<div style="margin-top:14px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:4px"><span>Not spam</span><span id="pval" style="color:var(--text-primary);font-weight:500">P(spam) = 40%</span><span>Spam</span></div>
+<div style="position:relative;height:10px;border-radius:5px;display:flex">
+<div style="flex:1;background:rgba(29,158,117,.25);border-radius:5px 0 0 5px"></div>
+<div style="flex:1;background:rgba(216,90,48,.25);border-radius:0 5px 5px 0"></div>
+<div id="needle" style="position:absolute;top:-5px;left:40%;width:3px;height:20px;margin-left:-1.5px;background:var(--text-primary);border-radius:2px;transition:left .4s"></div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:12px;min-height:26px">
+<span id="verdict" style="font-size:13px;padding:3px 10px;border-radius:var(--radius)"></span>
+<span id="status" style="font-size:12px;color:var(--text-muted)"></span>
+</div>
+</div>
+</div>
+<div>
+<div style="display:grid;grid-template-columns:68px minmax(0,1fr) 78px;gap:8px;font-size:11px;color:var(--text-muted);margin-bottom:4px">
+<span>Word</span><span style="display:flex;justify-content:space-between"><span>← ham</span><span>spam →</span></span><span>Evidence</span></div>
+<div id="rows"></div>
+</div>
+</div>
+
+<div style="margin-top:14px;padding-top:10px;border-top:0.5px solid var(--border);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+<span style="font-size:12px;color:var(--text-secondary)">Evidence per word</span>
+<span style="font-size:16px;font-family:var(--font-mono);color:var(--text-primary)">P(w | spam) ÷ P(w | ham)</span>
+<span id="live" style="font-size:12px;color:var(--text-muted)"></span>
+</div>
+
+<script>
+const V={discount:[.30,.02],urgent:[.25,.03],free:[.35,.05],winner:[.20,.01],prize:[.18,.01],click:[.30,.06],offer:[.25,.04],money:[.20,.05],now:[.20,.08],meeting:[.03,.25],project:[.02,.20],report:[.03,.18],tomorrow:[.06,.20],thanks:[.05,.30],team:[.03,.15],invoice:[.10,.08],account:[.15,.08],attached:[.04,.12]};
+const PS=.4,MAX=3.2;
+const S=[
+["Urgent: you are a winner","Congratulations winner! Claim your free discount offer now. Click to collect your prize money."],
+["Project meeting tomorrow","Thanks for the report. Can we review the project at the meeting tomorrow?"],
+["Your invoice","Thanks for your order. Your account invoice is attached, click to view."],
+["Free lunch for the team","Thanks team, free lunch tomorrow after the project meeting."]];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,D=reduce?0:550;
+let gen=0;const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const sig=L=>1/(1+Math.exp(-L));
+function fmt(r){return r>=1?`${r<10?r.toFixed(1):Math.round(r)}× spam`:`${(1/r)<10?(1/r).toFixed(1):Math.round(1/r)}× ham`}
+function render(el,txt){el.innerHTML='';txt.split(/(\W+)/).forEach(t=>{if(V[t.toLowerCase()]){const s=document.createElement('span');s.className='kw';s.dataset.w=t.toLowerCase();s.textContent=t;el.appendChild(s)}else el.appendChild(document.createTextNode(t))})}
+function makeRow(label,muted){const r=document.createElement('div');r.className='row';
+r.innerHTML=`<span style="color:${muted?'var(--text-muted)':'var(--text-primary)'}">${label}</span><div class="track"><div class="bar"></div></div><span class="ev" style="color:var(--text-secondary)"></span>`;$('rows').appendChild(r);return r}
+function setRow(r,lr){const b=r.querySelector('.bar'),w=Math.min(Math.abs(lr)/MAX,1)*50;
+if(lr>=0){b.style.left='50%';b.style.right='';b.style.background='#D85A30'}else{b.style.right='50%';b.style.left='';b.style.background='#1D9E75'}
+b.style.width=w+'%';r.querySelector('.ev').textContent=fmt(Math.exp(lr))}
+function meter(L){const p=sig(L);$('needle').style.left=(p*100)+'%';$('pval').textContent=`P(spam) = ${Math.round(p*100)}%`}
+async function run(subj,body){const id=++gen;render($('subj'),subj);render($('body'),body);$('rows').innerHTML='';$('live').textContent='';
+const v=$('verdict');v.textContent='';v.style.background='transparent';
+let L=Math.log(PS/(1-PS));setRow(makeRow('prior',true),L);meter(L);
+const spans=[...document.querySelectorAll('#subj .kw, #body .kw')],rows={};
+$('status').textContent='';
+for(let i=0;i<spans.length;i++){if(id!==gen)return;const sp=spans[i],w=sp.dataset.w,[a,b]=V[w],lr=Math.log(a/b);
+$('status').textContent=`Reading "${w}"`;
+$('live').textContent=`"${w}": ${a} ÷ ${b} = ${fmt(a/b)}`;
+sp.classList.add('on',lr>=0?'s':'h');
+if(!rows[w])rows[w]={r:makeRow(w),n:0};rows[w].n++;
+rows[w].r.querySelector('span').textContent=rows[w].n>1?`${w} ×${rows[w].n}`:w;
+setRow(rows[w].r,lr*rows[w].n);L+=lr;meter(L);
+await wait(D);sp.classList.remove('on')}
+if(id!==gen)return;const p=sig(L),spam=p>=.5;
+v.textContent=spam?`Spam · ${Math.round(p*100)}%`:`Not spam · ${Math.round((1-p)*100)}%`;
+v.style.background=spam?'var(--bg-danger)':'var(--bg-success)';v.style.color=spam?'var(--text-danger)':'var(--text-success)';
+$('status').textContent=`${spans.length} known word${spans.length>1?'s':''} scored`}
+function pickSample(i){document.querySelectorAll('.samples button').forEach((b,j)=>b.classList.toggle('sel',j===i));run(S[i][0],S[i][1])}
+pickSample(0);
+</script>
+
+</div>
+<nav class="foot"><a href="../hmm-weather-mood/">← Hidden Markov model</a><a href="../svm-spam-2d/">Support vector machine (2D) →</a></nav>
+</main>
+</body>
+</html>

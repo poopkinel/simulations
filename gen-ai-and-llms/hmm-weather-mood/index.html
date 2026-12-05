@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden Markov model · Gen AI and LLMs</title>
+<meta name="description" content="Hidden weather states emit observable moods. Play or step through a generated sequence.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Hidden Markov model</h1>
+<p class="lede">Hidden weather states emit observable moods. Play or step through a generated sequence.</p>
+<div class="stage">
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.edge{transition:stroke .2s,opacity .2s}
+.edge.hot{stroke:#D85A30 !important;opacity:1 !important;stroke-width:2.5px !important}
+.ring{transition:opacity .3s}
+.col{display:flex;flex-direction:column;gap:3px;width:50px;font-size:11px}
+.chip{text-align:center;padding:2px 0;border-radius:6px}
+.hid{background:var(--bg-pro);color:var(--text-pro)}
+.obs{background:var(--bg-tint-aqua,var(--bg-success));color:var(--text-tint-aqua,var(--text-success))}
+</style>
+<h2 class="sr-only">Animated hidden Markov model: hidden weather states Sunny and Rainy transition between each other and emit observable moods Happy or Grumpy.</h2>
+<svg width="100%" viewBox="0 0 680 300" role="img">
+<title>Weather and mood hidden Markov model</title>
+<desc>Start leads to Sunny (0.67) or Rainy (0.33). Sunny stays 0.8, turns rainy 0.2. Rainy stays 0.6, turns sunny 0.4. Sunny emits Happy 0.8 or Grumpy 0.2; Rainy emits Happy 0.4 or Grumpy 0.6.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<rect class="box" x="300" y="14" width="100" height="32" rx="8" stroke-width="0.5"/>
+<text class="th" x="350" y="30" text-anchor="middle" dominant-baseline="central">Start</text>
+<path id="e-start-S" class="edge" d="M322 46 L268 80" fill="none" stroke="var(--t)" stroke-width="1.2" opacity="0.6" marker-end="url(#arrow)"/>
+<path id="e-start-R" class="edge" d="M378 46 L432 80" fill="none" stroke="var(--t)" stroke-width="1" opacity="0.6" marker-end="url(#arrow)"/>
+<text class="ts" x="282" y="70" text-anchor="end">0.67</text>
+<text class="ts" x="418" y="70">0.33</text>
+
+<path id="e-SS" class="edge" d="M206 93 C150 60, 150 160, 206 127" fill="none" stroke="var(--t)" stroke-width="1.5" opacity="0.6" marker-end="url(#arrow)"/>
+<path id="e-RR" class="edge" d="M494 93 C550 60, 550 160, 494 127" fill="none" stroke="var(--t)" stroke-width="1.2" opacity="0.6" marker-end="url(#arrow)"/>
+<path id="e-SR" class="edge" d="M274 93 Q350 62 426 93" fill="none" stroke="var(--t)" stroke-width="1" opacity="0.6" marker-end="url(#arrow)"/>
+<path id="e-RS" class="edge" d="M426 127 Q350 158 274 127" fill="none" stroke="var(--t)" stroke-width="1" opacity="0.6" marker-end="url(#arrow)"/>
+<text class="ts" x="152" y="114" text-anchor="end">0.8</text>
+<text class="ts" x="548" y="114">0.6</text>
+<text class="ts" x="350" y="68" text-anchor="middle">0.2</text>
+<text class="ts" x="350" y="160" text-anchor="middle">0.4</text>
+
+<path id="m-SH" class="edge" d="M240 148 L240 202" fill="none" stroke="var(--t)" stroke-width="2.4" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arrow)"/>
+<path id="m-SG" class="edge" d="M259 143 L414 202" fill="none" stroke="var(--t)" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arrow)"/>
+<path id="m-RH" class="edge" d="M441 143 L286 202" fill="none" stroke="var(--t)" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arrow)"/>
+<path id="m-RG" class="edge" d="M460 148 L460 202" fill="none" stroke="var(--t)" stroke-width="2" stroke-dasharray="4 4" opacity="0.5" marker-end="url(#arrow)"/>
+
+<circle id="ring-S" class="ring" cx="240" cy="110" r="45" fill="none" stroke="#D85A30" stroke-width="2" opacity="0"/>
+<circle id="ring-R" class="ring" cx="460" cy="110" r="45" fill="none" stroke="#D85A30" stroke-width="2" opacity="0"/>
+<g class="c-purple"><circle cx="240" cy="110" r="38" stroke-width="0.5"/>
+<text class="th" x="240" y="102" text-anchor="middle" dominant-baseline="central">Sunny</text>
+<text class="ts" x="240" y="120" text-anchor="middle" dominant-baseline="central">hidden</text></g>
+<g class="c-purple"><circle cx="460" cy="110" r="38" stroke-width="0.5"/>
+<text class="th" x="460" y="102" text-anchor="middle" dominant-baseline="central">Rainy</text>
+<text class="ts" x="460" y="120" text-anchor="middle" dominant-baseline="central">hidden</text></g>
+
+<rect id="ring-H" class="ring" x="149" y="200" width="182" height="62" rx="10" fill="none" stroke="#D85A30" stroke-width="2" opacity="0"/>
+<rect id="ring-G" class="ring" x="369" y="200" width="182" height="62" rx="10" fill="none" stroke="#D85A30" stroke-width="2" opacity="0"/>
+<g class="c-teal"><rect x="155" y="206" width="170" height="50" rx="8" stroke-width="0.5"/>
+<text class="th" x="240" y="222" text-anchor="middle" dominant-baseline="central">Happy</text>
+<text class="ts" x="240" y="241" text-anchor="middle" dominant-baseline="central">Sunny 0.8 · Rainy 0.4</text></g>
+<g class="c-teal"><rect x="375" y="206" width="170" height="50" rx="8" stroke-width="0.5"/>
+<text class="th" x="460" y="222" text-anchor="middle" dominant-baseline="central">Grumpy</text>
+<text class="ts" x="460" y="241" text-anchor="middle" dominant-baseline="central">Sunny 0.2 · Rainy 0.6</text></g>
+
+<line x1="170" y1="282" x2="200" y2="282" stroke="var(--t)" stroke-width="1.2"/>
+<text class="ts" x="208" y="286">Transition</text>
+<line x1="300" y1="282" x2="330" y2="282" stroke="var(--t)" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text class="ts" x="338" y="286">Emission (thicker = likelier)</text>
+
+<circle id="tok" cx="350" cy="30" r="6" fill="#D85A30" opacity="0"/>
+</svg>
+
+<div style="display:flex;gap:6px;align-items:center;margin:4px 0 8px;flex-wrap:wrap">
+<button id="play" onclick="togglePlay()"><i class="ti ti-player-play" aria-hidden="true"></i> Play</button>
+<button onclick="if(!playing)step()"><i class="ti ti-arrow-right" aria-hidden="true"></i> Step</button>
+<button onclick="reset()" aria-label="Reset"><i class="ti ti-refresh" aria-hidden="true"></i></button>
+<span id="cap" style="font-size:13px;color:var(--text-secondary);margin-left:6px">Press play to generate a sequence</span>
+</div>
+<div style="display:flex;gap:8px;align-items:flex-start;min-height:44px">
+<div style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-secondary);width:56px">
+<span style="line-height:18px">Hidden</span><span style="line-height:18px">Observed</span></div>
+<div id="strip" style="display:flex;gap:5px"></div>
+</div>
+
+<script>
+const P={init:{S:.67,R:.33},T:{S:{S:.8,R:.2},R:{S:.4,R:.6}},E:{S:{H:.8,G:.2},R:{H:.4,G:.6}}};
+const N={S:'Sunny',R:'Rainy',H:'Happy',G:'Grumpy'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D=reduce?0:900;
+const tok=document.getElementById('tok'),cap=document.getElementById('cap'),strip=document.getElementById('strip');
+let cur=null,busy=false,playing=false,gen=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function pick(d){let r=Math.random()*Object.values(d).reduce((a,b)=>a+b,0),k;for(k in d){r-=d[k];if(r<=0)return k}return k}
+function travel(id,ms){return new Promise(res=>{const p=document.getElementById(id),L=p.getTotalLength();p.classList.add('hot');tok.setAttribute('opacity',1);const t0=performance.now();
+function f(now){const t=ms?Math.min(1,(now-t0)/ms):1;const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const pt=p.getPointAtLength(e*L);tok.setAttribute('cx',pt.x);tok.setAttribute('cy',pt.y);
+if(t<1)requestAnimationFrame(f);else{p.classList.remove('hot');tok.setAttribute('opacity',0);res()}}requestAnimationFrame(f)})}
+function ring(id,on){document.getElementById('ring-'+id).setAttribute('opacity',on?1:0)}
+function addChip(s,o){const c=document.createElement('div');c.className='col';
+c.innerHTML=`<div class="chip hid">${N[s]}</div><div class="chip obs">${N[o]}</div>`;
+strip.appendChild(c);while(strip.children.length>10)strip.removeChild(strip.firstChild)}
+async function step(){if(busy)return;busy=true;const g=gen;let nx,path;
+if(cur===null){nx=pick(P.init);path='e-start-'+nx;cap.textContent=`Start → ${N[nx]} (p = ${P.init[nx]})`}
+else{nx=pick(P.T[cur]);path='e-'+cur+nx;cap.textContent=`${N[cur]} → ${N[nx]} (p = ${P.T[cur][nx]})`}
+ring('S',0);ring('R',0);await travel(path,D);if(g!==gen){busy=false;return}
+cur=nx;ring(cur,1);const o=pick(P.E[cur]);
+cap.textContent=`${N[cur]} emits ${N[o]} (p = ${P.E[cur][o]})`;
+await travel('m-'+cur+o,D*.8);if(g!==gen){busy=false;return}
+ring(o,1);addChip(cur,o);await wait(reduce?300:D*.6);ring(o,0);busy=false}
+async function togglePlay(){playing=!playing;const b=document.getElementById('play');
+b.innerHTML=playing?'<i class="ti ti-player-pause" aria-hidden="true"></i> Pause':'<i class="ti ti-player-play" aria-hidden="true"></i> Play';
+while(playing){await step();await wait(reduce?400:150)}}
+function reset(){gen++;playing=false;document.getElementById('play').innerHTML='<i class="ti ti-player-play" aria-hidden="true"></i> Play';
+cur=null;strip.innerHTML='';['S','R','H','G'].forEach(k=>ring(k,0));document.querySelectorAll('.edge').forEach(e=>e.classList.remove('hot'));
+tok.setAttribute('opacity',0);cap.textContent='Press play to generate a sequence';busy=false}
+</script>
+
+</div>
+<nav class="foot"><a href="../nlp-feature-engineering/">← Feature engineering in traditional NLP</a><a href="../naive-bayes-spam/">Naive Bayes spam classifier →</a></nav>
+</main>
+</body>
+</html>

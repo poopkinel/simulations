@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature engineering in traditional NLP · Gen AI and LLMs</title>
+<meta name="description" content="Bag of words, TF-IDF, n-grams, POS tagging and lexicons applied to one sentence, side by side.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Feature engineering in traditional NLP</h1>
+<p class="lede">Bag of words, TF-IDF, n-grams, POS tagging and lexicons applied to one sentence, side by side.</p>
+<div class="stage">
+<style>
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;padding:6px 12px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-primary);font-size:14px;transition:transform .6s ease,opacity .5s ease,background .3s,color .3s}
+.chip.hl,.bt.hl{background:var(--bg-accent);color:var(--text-accent)}
+.chip.neg,.bt.neg{background:var(--bg-danger);color:var(--text-danger)}
+.chip.pos,.bt.pos{background:var(--bg-success);color:var(--text-success)}
+.bt{display:inline-block;padding:2px 8px;border-radius:8px;transition:background .3s,color .3s}
+.fade{opacity:0}
+.lab{font-size:13px;color:var(--text-secondary)}
+.track{height:14px;background:var(--bg-neutral);border-radius:3px;overflow:hidden}
+.bar{height:100%;background:var(--text-accent);transform-origin:left;transform:scaleX(0);transition:transform .8s ease}
+.tag{font-size:12px;padding:3px 8px;border-radius:var(--radius);font-weight:500;font-family:var(--font-mono);transition:opacity .4s}
+.mbtn.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+.pill{font-size:12px;padding:4px 10px;border-radius:var(--radius);border:0.5px solid var(--border);color:var(--text-muted);transition:background .3s,color .3s}
+.pill.on{background:var(--bg-accent);color:var(--text-accent);border-color:var(--border-accent)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Animated comparison of five NLP feature engineering methods applied to the sentence "the food was not great", which is shown prominently at the top.</h2>
+<div style="margin-top:0.5rem;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:12px;padding:1.1rem 1.25rem 1rem">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary)"><i class="ti ti-quote" aria-hidden="true" style="font-size:18px"></i><span>Text being analyzed</span><span id="meta" style="margin-left:auto;font-size:12px;color:var(--text-muted)"></span></div>
+<div id="banner" style="font-family:var(--font-voice);font-size:30px;line-height:1.5;margin-top:8px;text-align:center;color:var(--text-primary)"></div>
+</div>
+<div class="row" id="methods" style="margin-top:16px"></div>
+<div class="row" style="margin-top:12px"><span class="lab">What it sees</span><span id="pills" class="row" style="gap:6px"></span></div>
+<div id="stage" style="min-height:290px;margin-top:4px"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:12px;border-top:0.5px solid var(--border)">
+<span id="note" style="flex:1;font-size:14px;color:var(--text-secondary);line-height:1.6"></span>
+<button id="replay"><i class="ti ti-refresh" aria-hidden="true" style="font-size:16px;vertical-align:-2px;margin-right:4px"></i>Replay</button>
+</div>
+<script>
+const T=['the','food','was','not','great'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timers=[],cur='bow',N=2;
+const stage=document.getElementById('stage'),banner=document.getElementById('banner');
+banner.append('“');
+const BT=T.map((t,i)=>{const s=document.createElement('span');s.className='bt';s.textContent=t;banner.appendChild(s);if(i<T.length-1)banner.append(' ');return s;});
+banner.append('”');
+function bset(i,cls){BT[i].classList.remove('hl','neg','pos');if(cls)BT[i].classList.add(cls);}
+function bclear(){BT.forEach((_,i)=>bset(i));}
+function at(ms,fn){timers.push(setTimeout(fn,RM?0:ms));}
+function E(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
+function lab(t){const n=E('div','lab',t);n.style.margin='16px 0 8px';return n;}
+function row(){return E('div','row');}
+function show(n){n.classList.add('fade');requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.remove('fade')));return n;}
+function chips(r){return T.map(t=>{const c=E('span','chip',t);r.appendChild(c);return c;});}
+function bars(words){const w=E('div');w.style.cssText='display:grid;grid-template-columns:56px minmax(0,1fr) 110px 44px;gap:8px 12px;align-items:center';const rows=words.map(x=>{const a=E('span','',x);a.style.fontSize='14px';const tr=E('div','track');const b=E('div','bar');tr.appendChild(b);const note=E('span','lab','');const v=E('span','','');v.style.cssText='font-size:13px;text-align:right;font-variant-numeric:tabular-nums';w.append(a,tr,note,v);return{b,note,v};});return{w,rows};}
+
+function bow(){
+stage.append(lab('Split into tokens'));
+const r=row();const cs=chips(r);stage.append(r);
+stage.append(lab('Dropped into a bag, so the order is thrown away'));
+const bag=row();bag.style.cssText='min-height:50px;padding:10px;border:0.5px dashed var(--border-strong);border-radius:12px';stage.append(bag);
+stage.append(lab('Output: count of each vocabulary word'));
+const B=bars(['food','great','not','the','was']);stage.append(B.w);
+T.forEach((_,i)=>at(200+i*120,()=>bset(i,'hl')));
+at(900,()=>cs.forEach((c,i)=>{c.style.transform=`translateY(24px) rotate(${i%2?8:-8}deg)`;c.style.opacity='.2';}));
+at(1500,()=>['great','the','not','was','food'].forEach((w,i)=>{const c=E('span','chip',w);c.style.transform=`rotate(${[-6,4,-3,7,-5][i]}deg)`;bag.appendChild(show(c));}));
+at(2300,()=>{bclear();B.rows.forEach(x=>{x.b.style.transform='scaleX(1)';x.v.textContent='1';});});
+}
+
+function tfidf(){
+stage.append(lab('It is scored against a corpus of three reviews'));
+const dc=E('div');dc.style.cssText='display:flex;flex-direction:column;gap:6px;align-items:flex-start';
+[['D1','the food was not great'],['D2','the service was great'],['D3','the price was fair']].forEach(([k,s],i)=>{const d=E('span','chip'+(i?'':' hl'),k+'   '+s);d.style.whiteSpace='pre';dc.appendChild(d);});
+stage.append(dc);
+stage.append(lab('Weights for D1'));
+const B=bars(T);stage.append(B.w);
+const df=[3,1,3,1,2],val=[0,0.22,0,0.22,0.081];
+at(400,()=>B.rows.forEach(x=>{x.b.style.transform='scaleX(1)';x.v.textContent='1';x.note.textContent='raw count';}));
+at(1700,()=>B.rows.forEach((x,i)=>{x.note.textContent=`in ${df[i]} of 3 docs`;if(df[i]===3){x.note.style.color='var(--text-danger)';bset(i,'neg');}}));
+at(2900,()=>{B.rows.forEach((x,i)=>{x.b.style.transform=`scaleX(${val[i]/0.22})`;x.v.textContent=val[i].toFixed(2);});bset(1,'hl');bset(3,'hl');});
+}
+
+function ngram(){
+const ctr=row();ctr.append(E('span','lab','Window size'));
+[1,2,3].forEach(k=>{const b=E('button','mbtn'+(k===N?' on':''),'n = '+k);b.onclick=()=>{N=k;run();};ctr.appendChild(b);});
+stage.append(ctr);
+stage.append(lab('Sliding window over the sentence'));
+const r=row();const cs=chips(r);stage.append(r);
+stage.append(lab('Output features'));
+const out=row();out.style.minHeight='36px';stage.append(out);
+const msg=E('div','');msg.style.cssText='font-size:14px;margin-top:14px;min-height:22px';stage.append(msg);
+const k=T.length-N+1;
+for(let i=0;i<k;i++)at(500+i*750,()=>{const g=T.slice(i,i+N).join(' ');const isNeg=g.includes('not great');cs.forEach((c,j)=>c.classList.toggle('hl',j>=i&&j<i+N));T.forEach((_,j)=>bset(j,j>=i&&j<i+N?(isNeg?'neg':'hl'):null));out.appendChild(show(E('span','chip'+(isNeg?' neg':''),g)));});
+at(500+k*750,()=>{cs.forEach(c=>c.classList.remove('hl'));bclear();if(N>1){bset(3,'neg');bset(4,'neg');}msg.textContent=N===1?'"not" and "great" end up as separate features, so the negation is lost.':'"not great" is kept as one feature, so the negation survives.';msg.style.color=N===1?'var(--text-danger)':'var(--text-success)';});
+}
+
+function pos(){
+stage.append(lab('Each word gets a grammatical tag'));
+const r=row();r.style.cssText+='align-items:flex-start;gap:14px';
+const tags=[['DT','determiner','neutral'],['NN','noun','accent'],['VBD','past verb','warning'],['RB','adverb','danger'],['JJ','adjective','success']];
+const els=T.map((t,i)=>{const col=E('div');col.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';const[tg,nm,role]=tags[i];const b=E('span','tag',tg);b.style.background=`var(--bg-${role})`;b.style.color=role==='neutral'?'var(--text-secondary)':`var(--text-${role})`;b.style.opacity='0';const s=E('span','lab',nm);s.style.cssText='font-size:12px;opacity:0;transition:opacity .4s';col.append(E('span','chip',t),b,s);r.appendChild(col);return[b,s];});
+stage.append(r);
+stage.append(lab('Output: tag counts and patterns'));
+const out=row();stage.append(out);
+els.forEach(([b,s],i)=>at(500+i*450,()=>{bclear();bset(i,'hl');b.style.opacity='1';s.style.opacity='1';}));
+at(3000,()=>{bclear();bset(3,'neg');bset(4,'neg');['nouns 1','verbs 1','adjectives 1','adverbs 1'].forEach(t=>out.appendChild(show(E('span','chip',t))));out.appendChild(show(E('span','chip neg','pattern RB + JJ: negated adjective')));});
+}
+
+function lex(){
+stage.append(lab('Look up each word in a sentiment lexicon'));
+const r=row();r.style.alignItems='flex-start';
+const cols=T.map(t=>{const col=E('div');col.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px';const c=E('span','chip',t);const sc=E('span','tag','0');sc.style.cssText+='opacity:0;background:var(--bg-neutral);color:var(--text-secondary)';col.append(c,sc);r.appendChild(col);return{c,sc};});
+stage.append(r);
+stage.append(lab('Sentiment score'));
+const m=E('div');m.style.cssText='position:relative;height:44px;margin:0 10px;overflow:hidden';
+const track=E('div');track.style.cssText='position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:var(--bg-neutral)';
+const mid=E('div');mid.style.cssText='position:absolute;left:50%;top:3px;width:1px;height:16px;background:var(--border-strong)';
+const mw=E('div');mw.style.cssText='position:absolute;left:0;top:0;width:100%;height:22px;transform:translateX(50%);transition:transform .9s ease';
+const dot=E('div');dot.style.cssText='position:absolute;left:-8px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--text-primary)';mw.appendChild(dot);
+const tk=E('div');tk.style.cssText='position:absolute;left:0;right:0;top:24px;display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted)';tk.innerHTML='<span>−5 negative</span><span>0</span><span>+5 positive</span>';
+m.append(track,mid,mw,tk);stage.append(m);
+const msg=E('div','');msg.style.cssText='font-size:14px;margin-top:8px;min-height:22px';stage.append(msg);
+const setS=s=>mw.style.transform=`translateX(${(s+5)*10}%)`;
+const paint=(x,role,txt)=>{x.sc.textContent=txt;x.sc.style.background=`var(--bg-${role})`;x.sc.style.color=`var(--text-${role})`;};
+at(500,()=>{cols.forEach((x,i)=>{if(i===4){paint(x,'success','+3');x.c.classList.add('pos');}x.sc.style.opacity='1';});bset(4,'pos');});
+at(1400,()=>{setS(3);msg.textContent='Naive sum: +3, so it looks positive';msg.style.color='var(--text-success)';});
+at(2700,()=>{cols[3].c.classList.add('neg');paint(cols[3],'danger','flip');cols[4].c.classList.remove('pos');cols[4].c.classList.add('neg');paint(cols[4],'danger','−3');bset(3,'neg');bset(4,'neg');msg.textContent='Negation rule: "not" flips the word after it';msg.style.color='var(--text-secondary)';});
+at(3700,()=>{setS(-3);msg.textContent='Final score: −3, negative';msg.style.color='var(--text-danger)';});
+}
+
+const M={bow:['Bag of words',bow,[0],'Output: a count vector. It keeps which words appear but loses word order and importance.','Counting every word'],
+tfidf:['TF-IDF',tfidf,[0,1],'Output: a weighted vector. It adds how distinctive each word is, but still loses word order.','Review D1 of a 3-review corpus'],
+ngram:['N-grams',ngram,[0,2],'Output: a vector of phrases. It adds local word order, but the vocabulary grows fast as n increases.','Reading in sliding windows'],
+pos:['POS tagging',pos,[3],'Output: grammar labels. It adds each word’s role but says nothing about meaning or sentiment.','Tagging each word’s role'],
+lex:['Lexicon',lex,[4],'Output: a sentiment score. It adds prior knowledge of polarity, but needs rules for negation and misses sarcasm.','Scoring word polarity']};
+const P=['Which words','Word rarity','Local order','Grammar role','Sentiment'];
+const mb=document.getElementById('methods'),pl=document.getElementById('pills');
+const btns={};Object.keys(M).forEach(k=>{const b=E('button','mbtn',M[k][0]);b.onclick=()=>{cur=k;run();};mb.appendChild(b);btns[k]=b;});
+const pills=P.map(p=>{const s=E('span','pill',p);pl.appendChild(s);return s;});
+function run(){timers.forEach(clearTimeout);timers=[];stage.innerHTML='';bclear();
+Object.keys(btns).forEach(k=>btns[k].classList.toggle('on',k===cur));
+pills.forEach((p,i)=>p.classList.toggle('on',M[cur][2].includes(i)));
+document.getElementById('meta').textContent=M[cur][4];
+document.getElementById('note').textContent=M[cur][3];M[cur][1]();}
+document.getElementById('replay').onclick=run;
+run();
+</script>
+
+</div>
+<nav class="foot"><span></span><a href="../hmm-weather-mood/">Hidden Markov model →</a></nav>
+</main>
+</body>
+</html>

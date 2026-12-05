@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretraining data flow · Gen AI and LLMs</title>
+<meta name="description" content="Web pages, books, Wikipedia, code and news streaming into a language model.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Pretraining data flow</h1>
+<p class="lede">Web pages, books, Wikipedia, code and news streaming into a language model.</p>
+<div class="stage">
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  @keyframes pulse { 0%,100% { opacity: 0; } 50% { opacity: .55; } }
+  .flow { animation: flow var(--d,1.2s) linear infinite; }
+  .pulse { animation: pulse 1.8s ease-in-out infinite; }
+  .paused .flow, .paused .pulse { animation-play-state: paused; }
+}
+.stat { background: var(--bg-neutral); border-radius: var(--radius); padding: 12px 14px; }
+.stat p { margin: 0; }
+</style>
+<h2 class="sr-only">Animation of large text datasets — web pages, books, Wikipedia, code and news — flowing into a language model during pretraining.</h2>
+<div id="wrap">
+<svg width="100%" viewBox="0 0 680 320" role="img"><title>Pretraining data flow</title><desc>Five stacked data sources stream text into a layered language model.</desc>
+<g class="c-teal"><rect x="48" y="22" width="150" height="46" rx="6" stroke-width="0.5" opacity=".45"/><rect x="44" y="26" width="150" height="46" rx="6" stroke-width="0.5" opacity=".7"/><rect x="40" y="30" width="150" height="46" rx="6" stroke-width="0.5"/><text class="th" x="54" y="47" dominant-baseline="central">Web pages</text><text class="ts" x="54" y="64" dominant-baseline="central">Crawled text</text></g>
+<g class="c-teal"><rect x="48" y="78" width="150" height="46" rx="6" stroke-width="0.5" opacity=".45"/><rect x="44" y="82" width="150" height="46" rx="6" stroke-width="0.5" opacity=".7"/><rect x="40" y="86" width="150" height="46" rx="6" stroke-width="0.5"/><text class="th" x="54" y="103" dominant-baseline="central">Books</text><text class="ts" x="54" y="120" dominant-baseline="central">Long-form prose</text></g>
+<g class="c-teal"><rect x="48" y="134" width="150" height="46" rx="6" stroke-width="0.5" opacity=".45"/><rect x="44" y="138" width="150" height="46" rx="6" stroke-width="0.5" opacity=".7"/><rect x="40" y="142" width="150" height="46" rx="6" stroke-width="0.5"/><text class="th" x="54" y="159" dominant-baseline="central">Wikipedia</text><text class="ts" x="54" y="176" dominant-baseline="central">Encyclopedic facts</text></g>
+<g class="c-teal"><rect x="48" y="190" width="150" height="46" rx="6" stroke-width="0.5" opacity=".45"/><rect x="44" y="194" width="150" height="46" rx="6" stroke-width="0.5" opacity=".7"/><rect x="40" y="198" width="150" height="46" rx="6" stroke-width="0.5"/><text class="th" x="54" y="215" dominant-baseline="central">Code</text><text class="ts" x="54" y="232" dominant-baseline="central">Public repositories</text></g>
+<g class="c-teal"><rect x="48" y="246" width="150" height="46" rx="6" stroke-width="0.5" opacity=".45"/><rect x="44" y="250" width="150" height="46" rx="6" stroke-width="0.5" opacity=".7"/><rect x="40" y="254" width="150" height="46" rx="6" stroke-width="0.5"/><text class="th" x="54" y="271" dominant-baseline="central">News and papers</text><text class="ts" x="54" y="288" dominant-baseline="central">Articles</text></g>
+<g fill="none" stroke="var(--b)" stroke-width="2">
+<path d="M204 53C320 53 330 168 444 168"/><path d="M204 109C320 109 330 168 444 168"/><path d="M204 165C320 165 330 168 444 168"/><path d="M204 221C320 221 330 168 444 168"/><path d="M204 277C320 277 330 168 444 168"/></g>
+<g fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 11">
+<path class="flow" style="--d:1.1s" d="M204 53C320 53 330 168 444 168"/><path class="flow" style="--d:1.4s" d="M204 109C320 109 330 168 444 168"/><path class="flow" style="--d:0.9s" d="M204 165C320 165 330 168 444 168"/><path class="flow" style="--d:1.3s" d="M204 221C320 221 330 168 444 168"/><path class="flow" style="--d:1.6s" d="M204 277C320 277 330 168 444 168"/></g>
+<text class="th" x="545" y="40" text-anchor="middle">Language model</text>
+<g class="c-purple"><rect x="455" y="60" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="60" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:1s"/><text class="ts" x="470" y="74" dominant-baseline="central">Layer 6</text></g>
+<g class="c-purple"><rect x="455" y="96" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="96" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:.8s"/><text class="ts" x="470" y="110" dominant-baseline="central">Layer 5</text></g>
+<g class="c-purple"><rect x="455" y="132" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="132" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:.6s"/><text class="ts" x="470" y="146" dominant-baseline="central">Layer 4</text></g>
+<g class="c-purple"><rect x="455" y="168" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="168" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:.4s"/><text class="ts" x="470" y="182" dominant-baseline="central">Layer 3</text></g>
+<g class="c-purple"><rect x="455" y="204" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="204" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:.2s"/><text class="ts" x="470" y="218" dominant-baseline="central">Layer 2</text></g>
+<g class="c-purple"><rect x="455" y="240" width="180" height="28" rx="6" stroke-width="0.5"/><rect class="pulse" x="455" y="240" width="180" height="28" rx="6" style="fill:#7F77DD;stroke:none;animation-delay:0s"/><text class="ts" x="470" y="254" dominant-baseline="central">Layer 1</text></g>
+<text class="ts" x="545" y="294" text-anchor="middle">Weights adjust every step</text>
+</svg>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:stretch;margin-top:8px">
+<div class="stat"><p style="font-size:13px;color:var(--text-secondary)">Tokens seen</p><p id="tok" style="font-size:22px;font-weight:500">0</p></div>
+<div class="stat"><p style="font-size:13px;color:var(--text-secondary)">Training step</p><p id="step" style="font-size:22px;font-weight:500">0</p></div>
+<div class="stat"><p style="font-size:13px;color:var(--text-secondary)">Loss</p><p id="loss" style="font-size:22px;font-weight:500">10.80</p></div>
+<button id="pp" onclick="toggle()" style="align-self:center"><i class="ti ti-player-pause" aria-hidden="true"></i> Pause</button>
+</div>
+<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0">Simulated numbers, for illustration</p>
+<script>
+let s=0,run=true;
+function fmt(n){if(n>=1e12)return(n/1e12).toFixed(2)+'T';if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(0)+'M';return Math.round(n).toLocaleString();}
+setInterval(()=>{if(!run)return;s++;
+document.getElementById('step').textContent=s.toLocaleString();
+document.getElementById('tok').textContent=fmt(s*4194304);
+const l=1.9+8.9*Math.exp(-s/120)+(Math.random()-.5)*0.08;
+document.getElementById('loss').textContent=l.toFixed(2);},120);
+function toggle(){run=!run;document.getElementById('wrap').classList.toggle('paused',!run);
+document.getElementById('pp').innerHTML=run?'<i class="ti ti-player-pause" aria-hidden="true"></i> Pause':'<i class="ti ti-player-play" aria-hidden="true"></i> Play';}
+</script>
+
+</div>
+<nav class="foot"><a href="../layered-feature-extraction/">← Features built layer by layer</a><a href="../masked-language-modeling/">Masked language modeling →</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masked language modeling · Gen AI and LLMs</title>
+<meta name="description" content="Sentences roll out, about 15% of words are masked, and the model guesses them.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Masked language modeling</h1>
+<p class="lede">Sentences roll out, about 15% of words are masked, and the model guesses them.</p>
+<div class="stage">
+<style>
+.tk{display:inline-flex;flex-direction:column;align-items:center;margin:0 6px 14px 0;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.tk.in{opacity:1;transform:none}
+.tk b{font-weight:400;font-size:15px;padding:5px 9px;border-radius:6px;background:var(--bg-neutral);color:var(--text-primary);border:0.5px solid var(--border);transition:background .3s,color .3s;font-family:var(--font-mono)}
+.tk.mask b{background:#FAECE7;color:#712B13;border-color:#D85A30}
+.tk.ok b{background:#E1F5EE;color:#085041;border-color:#1D9E75}
+.tk.bad b{background:#FCEBEB;color:#791F1F;border-color:#E24B4A}
+[data-mode="dark"] .tk.mask b{background:#712B13;color:#FAECE7}
+[data-mode="dark"] .tk.ok b{background:#085041;color:#E1F5EE}
+[data-mode="dark"] .tk.bad b{background:#791F1F;color:#FCEBEB}
+.tk small{font-size:11px;color:var(--text-secondary);height:14px;margin-top:3px}
+.bar{height:6px;border-radius:3px;background:var(--bg-neutral);overflow:hidden}
+.bar span{display:block;height:100%;background:#7F77DD;transition:width .4s}
+@media (prefers-reduced-motion: no-preference){@keyframes think{0%,100%{opacity:.35}50%{opacity:1}} .thinking .dot{animation:think .8s ease-in-out infinite}.thinking .dot:nth-child(2){animation-delay:.15s}.thinking .dot:nth-child(3){animation-delay:.3s}}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7F77DD;margin-right:4px;opacity:.35}
+</style>
+<h2 class="sr-only">Animation of masked language modeling: each iteration a sentence rolls out word by word, some words are replaced with MASK, and the model predicts them, getting more accurate over time.</h2>
+<div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--text-secondary);margin-bottom:14px">
+<span>Iteration <b id="it" style="font-weight:500;color:var(--text-primary)">1</b></span>
+<span>Source <b id="src" style="font-weight:500;color:var(--text-primary)">—</b></span>
+<span style="display:flex;align-items:center;gap:8px;flex:1;min-width:180px">Accuracy <span class="bar" style="flex:1"><span id="acc" style="width:10%"></span></span><b id="accv" style="font-weight:500;color:var(--text-primary);min-width:34px">10%</b></span>
+</div>
+<div id="row" style="min-height:96px;display:flex;flex-wrap:wrap;align-content:flex-start"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius);background:var(--bg-neutral);font-size:13px;color:var(--text-secondary);margin-top:4px">
+<span id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+<span id="status">Reading text…</span>
+</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:12px;color:var(--text-secondary)">
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#D85A30;vertical-align:-1px"></span> Masked</span>
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#1D9E75;vertical-align:-1px"></span> Correct guess</span>
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#E24B4A;vertical-align:-1px"></span> Wrong guess (answer below)</span>
+<span style="flex:1"></span>
+<button id="pp" onclick="togglePlay()"><i class="ti ti-player-pause" aria-hidden="true"></i> Pause</button>
+</div>
+<script>
+const data=[
+["Wikipedia","The capital of France is Paris and it sits on the Seine"],
+["Books","She opened the old book and read the first chapter before bed"],
+["News","Researchers found that the new vaccine reduced infections by half"],
+["Code","def add ( a , b ) : return a + b"],
+["Web pages","Click the button below to reset your password"],
+["Books","The cat slept on the warm windowsill watching the rain"],
+["Wikipedia","Water boils at one hundred degrees Celsius at sea level"],
+["News","Stock markets rose sharply after the central bank cut rates"],
+["Web pages","Add the items to your cart and proceed to checkout"],
+["Wikipedia","The human heart pumps blood through the body"]];
+const distract=["dog","house","quickly","river","green","table","music","small","city","window","yellow","under"];
+let it=0,playing=true;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wait(ms){let t=0;while(t<ms){await sleep(50);if(playing)t+=50;}}
+const $=id=>document.getElementById(id);
+function acc(){return Math.min(0.95,0.1+0.85*(1-Math.exp(-it/6)));}
+async function loop(){
+ while(true){
+  it++;const [src,text]=data[(it-1)%data.length];const w=text.split(' ');
+  $('it').textContent=it;$('src').textContent=src;$('status').textContent='Reading text…';$('dots').className='';
+  const a=acc();$('acc').style.width=Math.round(a*100)+'%';$('accv').textContent=Math.round(a*100)+'%';
+  const row=$('row');row.innerHTML='';const els=[];
+  for(const x of w){const d=document.createElement('span');d.className='tk';d.innerHTML='<b></b><small></small>';d.querySelector('b').textContent=x;row.appendChild(d);els.push(d);await wait(20);d.classList.add('in');await wait(110);}
+  await wait(450);
+  const cand=w.map((x,i)=>i).filter(i=>/^[A-Za-z]{3,}$/.test(w[i]));
+  const n=Math.max(1,Math.round(w.length*0.15));const pick=[];
+  while(pick.length<n&&cand.length){pick.push(cand.splice(Math.floor(Math.random()*cand.length),1)[0]);}
+  $('status').textContent='Masking '+pick.length+' of '+w.length+' words (about 15%)';
+  for(const i of pick){els[i].classList.add('mask');els[i].querySelector('b').textContent='[MASK]';await wait(250);}
+  await wait(500);
+  $('status').textContent='Model predicting the hidden words…';$('dots').className='thinking';
+  await wait(1000);$('dots').className='';
+  let right=0;
+  for(const i of pick){const e=els[i];e.classList.remove('mask');
+   if(Math.random()<a){right++;e.classList.add('ok');e.querySelector('b').textContent=w[i];e.querySelector('small').textContent=Math.round(60+Math.random()*35)+'% sure';}
+   else{e.classList.add('bad');e.querySelector('b').textContent=distract[Math.floor(Math.random()*distract.length)];e.querySelector('small').textContent='→ '+w[i];}
+   await wait(300);}
+  $('status').textContent=right===pick.length?'All correct. Small weight update, next sentence':'Wrong guesses push a bigger weight update, next sentence';
+  await wait(2200);
+ }}
+function togglePlay(){playing=!playing;$('pp').innerHTML=playing?'<i class="ti ti-player-pause" aria-hidden="true"></i> Pause':'<i class="ti ti-player-play" aria-hidden="true"></i> Play';}
+loop();
+</script>
+
+</div>
+<nav class="foot"><a href="../pretraining-data-flow/">← Pretraining data flow</a><a href="../embeddings-clustering/">Embeddings finding their groups →</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support vector machine (2D) · Gen AI and LLMs</title>
+<meta name="description" content="Add or remove emails, change C and watch the margin and support vectors respond.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Support vector machine (2D)</h1>
+<p class="lede">Add or remove emails, change C and watch the margin and support vectors respond.</p>
+<div class="stage">
+<style>
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.seg button{font-size:12px;padding:4px 10px}
+.seg button.sel{background:var(--fill-ghost-selected)}
+.stat{font-size:12px;color:var(--text-secondary)}
+.stat b{font-weight:500;color:var(--text-primary)}
+</style>
+<h2 class="sr-only">Interactive support vector machine separating spam from non-spam emails by two features, showing the decision boundary, margin and support vectors.</h2>
+<svg id="plot" width="100%" viewBox="0 0 680 310" role="img" style="cursor:crosshair">
+<title>SVM decision boundary for spam detection</title>
+<desc>Emails plotted by spammy word count and number of links. A line separates spam from not spam with the widest margin; points on the margin are support vectors.</desc>
+<defs><clipPath id="pc"><rect x="50" y="24" width="580" height="260"/></clipPath></defs>
+<g id="dyn" clip-path="url(#pc)"></g>
+<rect x="50" y="24" width="580" height="260" fill="none" stroke="var(--border-strong)" stroke-width="0.5" rx="4"/>
+<g id="pts"></g>
+<text class="ts" x="54" y="16">↑ Links</text>
+<text class="ts" x="630" y="302" text-anchor="end">Spammy words →</text>
+<text class="ts" x="50" y="302">Click to add a point · click a point to remove it</text>
+</svg>
+
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 8px">
+<span class="seg" style="display:flex;gap:4px;align-items:center"><span class="stat">Add</span>
+<button id="b1" class="sel" onclick="setCls(1)"><span style="display:inline-block;width:9px;height:9px;background:#D85A30;border-radius:2px;margin-right:5px"></span>Spam</button>
+<button id="b0" onclick="setCls(-1)"><span style="display:inline-block;width:9px;height:9px;background:#1D9E75;border-radius:50%;margin-right:5px"></span>Not spam</button></span>
+<span class="stat">C</span>
+<input id="cs" type="range" min="0" max="100" step="1" value="61" style="flex:1;min-width:100px" oninput="setC(this.value)">
+<span id="cv" class="stat" style="min-width:32px"><b>1.0</b></span>
+<button onclick="retrain()"><i class="ti ti-refresh" aria-hidden="true"></i> Retrain</button>
+<button onclick="resetPts()">Reset points</button>
+</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+<span class="stat">Margin width <b id="mw">–</b></span>
+<span class="stat">Support vectors <b id="sv">–</b></span>
+<span class="stat">Misclassified <b id="mc">–</b></span>
+<span id="st" class="stat" style="color:var(--text-muted)"></span>
+</div>
+
+<div style="margin-top:12px;padding-top:10px;border-top:0.5px solid var(--border);display:flex;align-items:baseline;gap:10px 18px;flex-wrap:wrap">
+<span style="display:flex;gap:8px;align-items:baseline"><span class="stat">Decision rule</span><span style="font-size:15px;font-family:var(--font-mono)">sign(w · x + b)</span></span>
+<span style="display:flex;gap:8px;align-items:baseline"><span class="stat">Margin width</span><span style="font-size:15px;font-family:var(--font-mono)">2 ÷ ‖w‖</span></span>
+<span id="live" style="font-size:12px;color:var(--text-muted);font-family:var(--font-mono)"></span>
+</div>
+
+<script>
+const X0=50,Y0=24,S=130,UX=580/2/S,VY=1;
+const px=u=>X0+(u+UX)*S,py=v=>Y0+(VY-v)*S;
+const START=[[1.2,.6,1],[1.6,.2,1],[.9,.85,1],[1.8,.7,1],[.7,.3,1],[1.4,-.2,1],[2,.1,1],[1.1,.1,1],[.5,.7,1],[1.7,-.5,1],
+[-1.2,-.4,-1],[-1.6,.1,-1],[-.8,-.7,-1],[-1.9,-.6,-1],[-.5,-.2,-1],[-1.3,.4,-1],[-.9,.1,-1],[-1.7,-.1,-1],[-.3,-.8,-1],[-1.1,-.85,-1]];
+let pts=START.map(a=>({u:a[0],v:a[1],c:a[2]})),w=[.3,-.9],b=0,C=1,cls=1,raf=null,frames=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+function solve(A,g){const M=A.map((r,i)=>[...r,g[i]]);for(let i=0;i<3;i++){let p=i;for(let k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[p][i]))p=k;[M[i],M[p]]=[M[p],M[i]];
+for(let k=i+1;k<3;k++){const f=M[k][i]/M[i][i];for(let j=i;j<4;j++)M[k][j]-=f*M[i][j]}}
+const x=[0,0,0];for(let i=2;i>=0;i--){let s=M[i][3];for(let j=i+1;j<3;j++)s-=M[i][j]*x[j];x[i]=s/M[i][i]}return x}
+function newton(){const g=[w[0],w[1],0],H=[[1,0,0],[0,1,0],[0,0,1e-6]];
+for(const p of pts){const z=[p.u,p.v,1],m=p.c*(w[0]*p.u+w[1]*p.v+b);if(m<1){const k=-2*C*(1-m)*p.c;
+for(let i=0;i<3;i++){g[i]+=k*z[i];for(let j=0;j<3;j++)H[i][j]+=2*C*z[i]*z[j]}}}return solve(H,g)}
+const f=p=>w[0]*p.u+w[1]*p.v+b;
+function line(k,col,dash,wd){const n2=w[0]**2+w[1]**2;if(n2<1e-9)return'';const t=(k-b)/n2,cx=t*w[0],cy=t*w[1],d=[-w[1],w[0]],L=10/Math.sqrt(n2);
+return `<line x1="${px(cx+d[0]*L)}" y1="${py(cy+d[1]*L)}" x2="${px(cx-d[0]*L)}" y2="${py(cy-d[1]*L)}" stroke="${col}" stroke-width="${wd}" ${dash?'stroke-dasharray="5 4"':''} opacity="${dash?0.7:1}"/>`}
+function region(sign,col){const n2=w[0]**2+w[1]**2;if(n2<1e-9)return'';const n=Math.sqrt(n2),t=-b/n2,cx=t*w[0],cy=t*w[1],d=[-w[1]/n*20,w[0]/n*20],o=[sign*w[0]/n*20,sign*w[1]/n*20];
+const P=[[cx+d[0],cy+d[1]],[cx-d[0],cy-d[1]],[cx-d[0]+o[0],cy-d[1]+o[1]],[cx+d[0]+o[0],cy+d[1]+o[1]]];
+return `<polygon points="${P.map(q=>px(q[0])+','+py(q[1])).join(' ')}" fill="${col}" opacity="0.09"/>`}
+function draw(){$('dyn').innerHTML=region(1,'#D85A30')+region(-1,'#1D9E75')+line(1,'#D85A30',1,1)+line(-1,'#1D9E75',1,1)+line(0,'var(--text-primary)',0,1.8);
+let svc=0,mis=0,h='';for(const p of pts){const m=p.c*f(p),X=px(p.u),Y=py(p.v);
+if(m<=1.001){svc++;h+=`<circle cx="${X}" cy="${Y}" r="11" fill="none" stroke="var(--text-primary)" stroke-width="1.2"/>`}
+if(m<0)mis++;
+h+=p.c>0?`<rect x="${X-6}" y="${Y-6}" width="12" height="12" rx="2" fill="#D85A30" stroke="var(--bg2)" stroke-width="1"/>`:`<circle cx="${X}" cy="${Y}" r="6.5" fill="#1D9E75" stroke="var(--bg2)" stroke-width="1"/>`}
+$('pts').innerHTML=h;const nw=Math.hypot(w[0],w[1]);
+$('mw').textContent=nw>1e-6?(2/nw).toFixed(2):'–';$('sv').textContent=svc;$('mc').textContent=mis;
+$('live').textContent=`w = (${w[0].toFixed(2)}, ${w[1].toFixed(2)}), b = ${b.toFixed(2)}`}
+function train(){cancelAnimationFrame(raf);frames=0;$('st').textContent='Training…';
+const a=reduce?1:0.14;
+function tick(){let d=newton(),it=reduce?40:1;
+while(it--){w[0]-=a*d[0];w[1]-=a*d[1];b-=a*d[2];if(it)d=newton()}
+draw();frames++;
+if(Math.hypot(...d)>1e-4&&frames<200)raf=requestAnimationFrame(tick);else $('st').textContent='Converged'}
+raf=requestAnimationFrame(tick)}
+function retrain(){const a=Math.random()*Math.PI*2;w=[.6*Math.cos(a),.6*Math.sin(a)];b=(Math.random()-.5)*.6;train()}
+function resetPts(){pts=START.map(a=>({u:a[0],v:a[1],c:a[2]}));retrain()}
+function setCls(c){cls=c;$('b1').classList.toggle('sel',c===1);$('b0').classList.toggle('sel',c===-1)}
+function setC(v){C=Math.pow(10,-2+3.3*v/100);$('cv').innerHTML=`<b>${C<1?C.toFixed(2):C.toFixed(1)}</b>`;train()}
+$('plot').addEventListener('click',e=>{const sv=$('plot'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+const q=pt.matrixTransform(sv.getScreenCTM().inverse());if(q.x<X0||q.x>X0+580||q.y<Y0||q.y>Y0+260)return;
+const i=pts.findIndex(p=>Math.hypot(px(p.u)-q.x,py(p.v)-q.y)<10);
+if(i>=0)pts.splice(i,1);else pts.push({u:(q.x-X0)/S-UX,v:VY-(q.y-Y0)/S,c:cls});train()});
+draw();train();
+</script>
+
+</div>
+<nav class="foot"><a href="../naive-bayes-spam/">← Naive Bayes spam classifier</a><a href="../svm-spam-3d/">Support vector machine (3D) →</a></nav>
+</main>
+</body>
+</html>

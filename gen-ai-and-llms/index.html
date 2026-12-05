@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gen AI and LLMs simulations</title>
+<meta name="description" content="Interactive teaching simulations for generative AI and large language models.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<h1>Gen AI and LLMs</h1>
+<p class="lede">Interactive simulations for teaching NLP, deep learning and large language models.</p>
+<p class="grp">Classic NLP and machine learning</p>
+<div class="cards">
+<a class="card" href="nlp-feature-engineering/"><b>Feature engineering in traditional NLP</b><span>Bag of words, TF-IDF, n-grams, POS tagging and lexicons applied to one sentence, side by side.</span></a>
+<a class="card" href="hmm-weather-mood/"><b>Hidden Markov model</b><span>Hidden weather states emit observable moods. Play or step through a generated sequence.</span></a>
+<a class="card" href="naive-bayes-spam/"><b>Naive Bayes spam classifier</b><span>Reads an email word by word and updates P(spam) with each word&#x27;s evidence.</span></a>
+<a class="card" href="svm-spam-2d/"><b>Support vector machine (2D)</b><span>Add or remove emails, change C and watch the margin and support vectors respond.</span></a>
+<a class="card" href="svm-spam-3d/"><b>Support vector machine (3D)</b><span>Three features, a separating plane and its margin slab. Drag to rotate, or view edge-on.</span></a>
+</div>
+<p class="grp">Deep learning and representation learning</p>
+<div class="cards">
+<a class="card" href="nlp-deep-learning-venn/"><b>Deep learning models in NLP</b><span>Where RNNs, LSTMs and Transformers sit between deep learning and NLP.</span></a>
+<a class="card" href="manual-features-vs-deep-learning/"><b>Manual features vs. deep learning</b><span>Hand-crafted features feeding a classic model, next to a network that learns its own.</span></a>
+<a class="card" href="layered-feature-extraction/"><b>Features built layer by layer</b><span>Step through how a deep network builds up “not good at all” into a negative review.</span></a>
+<a class="card" href="pretraining-data-flow/"><b>Pretraining data flow</b><span>Web pages, books, Wikipedia, code and news streaming into a language model.</span></a>
+<a class="card" href="masked-language-modeling/"><b>Masked language modeling</b><span>Sentences roll out, about 15% of words are masked, and the model guesses them.</span></a>
+<a class="card" href="embeddings-clustering/"><b>Embeddings finding their groups</b><span>Words start at random and drift into clusters as training goes on (illustrative).</span></a>
+<a class="card" href="training-sentences-nudge-embeddings/"><b>Training sentences nudge embeddings</b><span>Each sentence&#x27;s error moves the words it blames. Step through or auto-play (illustrative).</span></a>
+<a class="card" href="word2vec-skipgram-training/"><b>Word2Vec, trained live</b><span>Real skip-gram training with negative sampling on 20 sentences, one nudge at a time.</span></a>
+<a class="card" href="e-matrix-vs-contextual-embedding/"><b>E matrix vs. contextual embeddings</b><span>Why “bank” gets the same row from E but different vectors after the transformer layers.</span></a>
+</div>
+<p class="grp">Fine-tuning</p>
+<div class="cards">
+<a class="card" href="lora-vs-full-finetuning/"><b>LoRA vs. full fine-tuning</b><span>Switch between the two on one layer and drag the rank to see trainable parameters.</span></a>
+</div>
+</main>
+</body>
+</html>

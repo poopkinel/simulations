@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features built layer by layer · Gen AI and LLMs</title>
+<meta name="description" content="Step through how a deep network builds up “not good at all” into a negative review.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Features built layer by layer</h1>
+<p class="lede">Step through how a deep network builds up “not good at all” into a negative review.</p>
+<div class="stage">
+<style>
+.lay{transition:opacity .4s}
+.lbl{cursor:pointer}
+</style>
+<h2 class="sr-only">Stepper showing how a deep network builds features for the sentence "The movie was not good at all": word features, then word pairs, then phrases, then a sentence-level negative film review.</h2>
+<svg width="100%" viewBox="0 0 680 390" role="img"><title>Layered feature extraction</title><desc>Tokens at the bottom feed four layers. Layer 1 detects film, negator and positive. Layer 2 detects subject, negated positive and intensifier. Layer 3 detects about a film and strong negative. Layer 4 concludes negative film review.</desc>
+<text class="ts lbl" x="40" y="347" dominant-baseline="central" onclick="go(0)">Input</text>
+<text class="ts lbl" x="40" y="273" dominant-baseline="central" onclick="go(1)">Layer 1</text>
+<text class="ts lbl" x="40" y="203" dominant-baseline="central" onclick="go(2)">Layer 2</text>
+<text class="ts lbl" x="40" y="133" dominant-baseline="central" onclick="go(3)">Layer 3</text>
+<text class="ts lbl" x="40" y="63" dominant-baseline="central" onclick="go(4)">Layer 4</text>
+<g class="c-gray"><rect x="115" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="147" y="347" text-anchor="middle" dominant-baseline="central">The</text></g>
+<g class="c-gray"><rect x="191" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="223" y="347" text-anchor="middle" dominant-baseline="central">movie</text></g>
+<g class="c-gray"><rect x="267" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="299" y="347" text-anchor="middle" dominant-baseline="central">was</text></g>
+<g class="c-gray"><rect x="343" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="375" y="347" text-anchor="middle" dominant-baseline="central">not</text></g>
+<g class="c-gray"><rect x="419" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="451" y="347" text-anchor="middle" dominant-baseline="central">good</text></g>
+<g class="c-gray"><rect x="495" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="527" y="347" text-anchor="middle" dominant-baseline="central">at</text></g>
+<g class="c-gray"><rect x="571" y="330" width="64" height="34" rx="6" stroke-width="0.5"/><text class="t" x="603" y="347" text-anchor="middle" dominant-baseline="central">all</text></g>
+<g id="g1" class="lay">
+<path fill="none" d="M223 286L223 328"/><path fill="none" d="M375 286L375 328"/><path fill="none" d="M451 286L451 328"/>
+<g class="c-purple"><rect x="189" y="260" width="68" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="223" y="273" text-anchor="middle" dominant-baseline="central">film</text></g>
+<g class="c-purple"><rect x="341" y="260" width="68" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="375" y="273" text-anchor="middle" dominant-baseline="central">negator</text></g>
+<g class="c-purple"><rect x="417" y="260" width="68" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="451" y="273" text-anchor="middle" dominant-baseline="central">positive</text></g>
+</g>
+<g id="g2" class="lay">
+<path fill="none" d="M185 216L147 328"/><path fill="none" d="M185 216L223 258"/><path fill="none" d="M413 216L375 258"/><path fill="none" d="M413 216L451 258"/><path fill="none" d="M565 216L527 328"/><path fill="none" d="M565 216L603 328"/>
+<g class="c-purple"><rect x="145" y="190" width="80" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="185" y="203" text-anchor="middle" dominant-baseline="central">subject</text></g>
+<g class="c-purple"><rect x="348" y="190" width="130" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="413" y="203" text-anchor="middle" dominant-baseline="central">negated positive</text></g>
+<g class="c-purple"><rect x="520" y="190" width="90" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="565" y="203" text-anchor="middle" dominant-baseline="central">intensifier</text></g>
+</g>
+<g id="g3" class="lay">
+<path fill="none" d="M185 146L185 188"/><path fill="none" d="M489 146L413 188"/><path fill="none" d="M489 146L565 188"/>
+<g class="c-purple"><rect x="134" y="120" width="102" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="185" y="133" text-anchor="middle" dominant-baseline="central">about a film</text></g>
+<g class="c-purple"><rect x="427" y="120" width="124" height="26" rx="6" stroke-width="0.5"/><text class="ts" x="489" y="133" text-anchor="middle" dominant-baseline="central">strong negative</text></g>
+</g>
+<g id="g4" class="lay">
+<path fill="none" d="M340 76L185 118"/><path fill="none" d="M340 76L489 118"/>
+<g class="c-purple"><rect x="250" y="50" width="180" height="26" rx="6" stroke-width="0.5"/><text class="th" x="340" y="63" text-anchor="middle" dominant-baseline="central">Negative film review</text></g>
+</g>
+</svg>
+<p id="cap" style="font-size:14px;color:var(--text-secondary);margin:8px 0 12px;min-height:48px;line-height:1.6"></p>
+<div style="display:flex;align-items:center;gap:10px">
+<button onclick="go(step-1)"><i class="ti ti-arrow-left" aria-hidden="true"></i> Previous</button>
+<button onclick="go(step+1)">Next layer <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+<span id="pos" style="font-size:13px;color:var(--text-muted);margin-left:6px"></span>
+</div>
+<script>
+const caps=[
+"Input: just the words. No rules about grammar or sentiment were written by anyone.",
+"Layer 1 picks up single-word features: “good” leans positive, “not” is a negator, “movie” signals a film topic.",
+"Layer 2 combines neighbouring features: “not” + “good” becomes a negated positive, and “at all” acts as an intensifier.",
+"Layer 3 builds phrase-level meaning: a negated positive plus an intensifier adds up to a strong negative.",
+"Layer 4 represents the whole sentence: a negative review about a film, ready for a classifier to read off."];
+let step=0;
+function go(s){step=(s+5)%5;
+for(let k=1;k<=4;k++){const g=document.getElementById('g'+k);const act=k===step;
+g.style.opacity=k<=step?1:0.12;
+g.querySelectorAll(':scope > g').forEach(p=>p.setAttribute('class',act?'c-amber':'c-purple'));
+g.querySelectorAll(':scope > path').forEach(l=>{l.setAttribute('stroke',act?'#EF9F27':'#7F77DD');l.setAttribute('stroke-width',act?'1.5':'1');l.setAttribute('opacity',act?'1':'0.5');});}
+document.getElementById('cap').textContent=caps[step];
+document.getElementById('pos').textContent=step===0?'Input':'Layer '+step+' of 4';}
+go(0);
+</script>
+
+</div>
+<nav class="foot"><a href="../manual-features-vs-deep-learning/">← Manual features vs. deep learning</a><a href="../pretraining-data-flow/">Pretraining data flow →</a></nav>
+</main>
+</body>
+</html>

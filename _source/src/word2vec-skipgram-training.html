@@ -1,0 +1,98 @@
+<style>
+.chip{display:inline-block;font-family:var(--font-mono);font-size:14px;padding:3px 8px;border-radius:6px;background:var(--bg-neutral);border:0.5px solid var(--border);margin:0 4px 6px 0;color:var(--text-secondary)}
+.chip.c{background:#FAEEDA;color:#633806;border-color:#BA7517}
+.chip.x{background:#E1F5EE;color:#085041;border-color:#1D9E75}
+.chip.n{background:#FAECE7;color:#712B13;border-color:#D85A30}
+[data-mode="dark"] .chip.c{background:#633806;color:#FAEEDA}
+[data-mode="dark"] .chip.x{background:#085041;color:#E1F5EE}
+[data-mode="dark"] .chip.n{background:#712B13;color:#FAECE7}
+.wd{cursor:pointer}
+</style>
+<h2 class="sr-only">Interactive Word2Vec skip-gram training on 20 sentences: a window slides over each sentence, the centre word's vector is nudged toward its real neighbours and away from random words, and similar-slot words like good and bad end up together.</h2>
+<div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;min-height:170px">
+<div id="cnt" style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Not started</div>
+<div id="sent"></div>
+<div id="negs" style="font-size:13px;color:var(--text-secondary)"></div>
+<p id="why" style="margin:4px 0 0;font-size:14px;line-height:1.6;color:var(--text-secondary)">Every word starts with random numbers. Word2Vec reads raw sentences with no labels. Press Next step to slide the window, or train all passes at once.</p>
+</div>
+<svg id="sv" width="100%" viewBox="0 0 680 380" role="img" style="margin-top:10px"><title>Word2Vec embedding map</title><desc>Two-dimensional word vectors being trained live. The centre word moves each step; its real neighbours are ringed in teal and random negative samples in coral.</desc>
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="arrows"></g><g id="pts"></g></svg>
+<p id="near" style="font-size:13px;color:var(--text-secondary);margin:4px 0 8px"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<button onclick="next()">Next step <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+<button id="ap" onclick="auto()"><i class="ti ti-player-play" aria-hidden="true"></i> Auto-play</button>
+<button id="ffb" onclick="ff()"><i class="ti ti-player-track-next" aria-hidden="true"></i> Train all 300 passes</button>
+<button onclick="reset()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--text-secondary)">
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#EF9F27;vertical-align:-1px"></span> Centre word, arrow = this nudge</span>
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #1D9E75;vertical-align:-2px"></span> Real neighbours (pull)</span>
+<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px dashed #D85A30;vertical-align:-2px"></span> Random words (push)</span>
+</div>
+<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;line-height:1.5">Click any word to see its closest words. The dots are each word's main vector. Every word also has a second, hidden "neighbour" vector that the scores use; it's updated too, but not drawn.</p>
+<script>
+const S=["the movie was good","the movie was bad","the film was great","the film was awful","the plot was boring","the plot was good","the movie was really bad","the film was really good","i did not enjoy the movie","we did not like the film","i never enjoy the plot","we never like the movie","i did not watch the film","we never watch the movie","it was a great film","it was a bad movie","it was a boring plot","it was really awful","i really like the film","we really enjoy the movie"];
+const toks=S.map(s=>s.split(' ')),vocab=[...new Set(toks.flat())],idx=Object.fromEntries(vocab.map((w,i)=>[w,i]));
+const WIN=2,K=2,EP=300,TOTAL=EP*toks.flat().length;
+const counts=vocab.map(w=>toks.flat().filter(x=>x===w).length),pw=counts.map(c=>Math.pow(c,.75)),tot=pw.reduce((a,b)=>a+b);
+const cdf=[];let acc=0;pw.forEach(p=>{acc+=p/tot;cdf.push(acc);});
+let seed,W,C,st,busy=false,timer=null,fft=null,sel='good';
+const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const samp=()=>{const r=rnd();return cdf.findIndex(c=>c>=r);};
+const sig=x=>1/(1+Math.exp(-x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+function step(si,pos,lr){const t=toks[si],c=idx[t[pos]],old=[W[c][0],W[c][1]];const ctx=[],negs=new Set();
+ for(let j=Math.max(0,pos-WIN);j<=Math.min(t.length-1,pos+WIN);j++)if(j!==pos)ctx.push(idx[t[j]]);
+ const g2=[0,0];
+ for(const o of ctx){const pairs=[[o,1]];for(let k=0;k<K;k++){let n=samp();if(n===o||n===c)continue;pairs.push([n,0]);negs.add(n);}
+  for(const [o2,lab] of pairs){const g=(lab-sig(dot(W[c],C[o2])))*lr;g2[0]+=g*C[o2][0];g2[1]+=g*C[o2][1];C[o2][0]+=g*W[c][0];C[o2][1]+=g*W[c][1];}}
+ W[c][0]+=g2[0];W[c][1]+=g2[1];
+ return {si,pos,c,ctx,negs:[...negs].filter(n=>!ctx.includes(n)),old,nw:[W[c][0],W[c][1]]};}
+function advance(){const lr=st.e<EP?0.08*(1-st.e/EP)+0.005:0.005;const info=step(st.si,st.p,lr);info.e=st.e;st.n++;st.p++;
+ if(st.p>=toks[st.si].length){st.p=0;st.si++;if(st.si>=S.length){st.si=0;st.e++;}}return info;}
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const off={film:'l',bad:'l',awful:'u',enjoy:'u',like:'d',not:'u',i:'l',great:'u'};
+const els={};
+function build(){$('pts').innerHTML='';vocab.forEach(w=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','wd');g.onclick=()=>{sel=w;render();};
+ const ring=document.createElementNS(NS,'circle');ring.setAttribute('r',9);ring.setAttribute('fill','none');ring.setAttribute('opacity',0);ring.setAttribute('stroke-width',1.5);
+ const d=document.createElementNS(NS,'circle');d.setAttribute('r',3.5);d.setAttribute('fill','#888780');
+ const l=document.createElementNS(NS,'text');l.setAttribute('class','ts');const o=off[w];
+ if(o==='l'){l.setAttribute('x',-8);l.setAttribute('y',4);l.setAttribute('text-anchor','end');}else if(o==='u'){l.setAttribute('x',0);l.setAttribute('y',-9);l.setAttribute('text-anchor','middle');}else if(o==='d'){l.setAttribute('x',0);l.setAttribute('y',17);l.setAttribute('text-anchor','middle');}else{l.setAttribute('x',8);l.setAttribute('y',4);}
+ l.textContent=w;g.append(ring,d,l);$('pts').appendChild(g);els[w]={g,ring,d,l};});}
+let view=null;
+function fit(){let a=1e9,b=-1e9,c=1e9,d=-1e9;W.forEach(v=>{a=Math.min(a,v[0]);b=Math.max(b,v[0]);c=Math.min(c,v[1]);d=Math.max(d,v[1]);});
+ const s=Math.min(560/Math.max(b-a,1e-6),300/Math.max(d-c,1e-6));view={s,cx:(a+b)/2,cy:(c+d)/2};}
+const mx=x=>340+(x-view.cx)*view.s,my=y=>195-(y-view.cy)*view.s;
+function render(over){fit();vocab.forEach((w,i)=>{let v=W[i];if(over&&over.i===i)v=over.v;els[w].g.setAttribute('transform','translate('+mx(v[0]).toFixed(1)+' '+my(v[1]).toFixed(1)+')');});
+ const si=idx[sel],near=vocab.filter(w=>w!==sel).map(w=>[w,Math.hypot(W[idx[w]][0]-W[si][0],W[idx[w]][1]-W[si][1])]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]);
+ $('near').innerHTML='Closest to <b style="font-weight:500;color:var(--text-primary)">'+sel+'</b> on the map right now: '+near.join(', ');}
+function clearMarks(){$('arrows').innerHTML='';vocab.forEach(w=>{const e=els[w];e.d.setAttribute('fill','#888780');e.d.setAttribute('r',3.5);e.l.setAttribute('class','ts');e.ring.setAttribute('opacity',0);});}
+function card(info){const t=toks[info.si];$('cnt').textContent='Pass '+(info.e+1)+' of '+EP+' · sentence '+(info.si+1)+' of '+S.length+' · nudge '+st.n.toLocaleString()+' of '+TOTAL.toLocaleString();
+ $('sent').innerHTML=t.map((w,j)=>'<span class="chip'+(j===info.pos?' c':Math.abs(j-info.pos)<=WIN?' x':'')+'">'+w+'</span>').join('');
+ const nw=info.negs.map(n=>vocab[n]);
+ $('negs').innerHTML='Random words drawn this step: '+(nw.length?nw.map(w=>'<span class="chip n">'+w+'</span>').join(''):'none');
+ const cw=vocab[info.c],cx=info.ctx.map(n=>vocab[n]);
+ $('why').innerHTML='Centre word <b style="font-weight:500;color:var(--text-primary)">'+cw+'</b>. Its vector is nudged so it scores higher with its real neighbours ('+cx.join(', ')+') and lower with the random words'+(nw.length?' ('+nw.join(', ')+')':'')+'. No labels, no meaning, just who sits next to whom.';}
+function next(){if(busy)return;busy=true;const info=advance();card(info);clearMarks();
+ info.ctx.forEach(n=>{const e=els[vocab[n]];e.ring.setAttribute('stroke','#1D9E75');e.ring.removeAttribute('stroke-dasharray');e.ring.setAttribute('opacity',1);});
+ info.negs.forEach(n=>{const e=els[vocab[n]];e.ring.setAttribute('stroke','#D85A30');e.ring.setAttribute('stroke-dasharray','3 2');e.ring.setAttribute('opacity',1);});
+ const ce=els[vocab[info.c]];ce.d.setAttribute('fill','#EF9F27');ce.d.setAttribute('r',5.5);ce.l.setAttribute('class','th');
+ render({i:info.c,v:info.old});const x1=mx(info.old[0]),y1=my(info.old[1]);
+ const t0=performance.now();
+ (function fr(now){const k=Math.min(1,(now-t0)/550),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const v=[info.old[0]+(info.nw[0]-info.old[0])*e,info.old[1]+(info.nw[1]-info.old[1])*e];render({i:info.c,v});
+  if(k<1)requestAnimationFrame(fr);else{const x2=mx(info.nw[0]),y2=my(info.nw[1]);
+   if(Math.hypot(x2-x1,y2-y1)>4){const ln=document.createElementNS(NS,'line');[['x1',x1],['y1',y1],['x2',x2],['y2',y2],['stroke','#EF9F27'],['stroke-width',1.5],['marker-end','url(#arw)']].forEach(([a,b])=>ln.setAttribute(a,b));$('arrows').appendChild(ln);}
+   busy=false;}})(t0);}
+function auto(){if(timer){clearInterval(timer);timer=null;$('ap').innerHTML='<i class="ti ti-player-play" aria-hidden="true"></i> Auto-play';}
+ else{if(fft)return;next();timer=setInterval(next,1500);$('ap').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i> Pause';}}
+function ff(){if(fft)return;if(timer)auto();if(st.e>=EP)return;busy=true;clearMarks();$('sent').innerHTML='';$('negs').innerHTML='';
+ $('why').textContent='Training fast. Each frame runs a few hundred nudges, all from the same sliding window you saw step by step.';
+ fft=setInterval(()=>{for(let k=0;k<220&&st.e<EP;k++)advance();render();$('cnt').textContent='Pass '+Math.min(st.e+1,EP)+' of '+EP+' · nudge '+st.n.toLocaleString()+' of '+TOTAL.toLocaleString();
+  if(st.e>=EP){clearInterval(fft);fft=null;busy=false;$('cnt').textContent='Done: '+EP+' passes, '+st.n.toLocaleString()+' nudges';
+   $('why').innerHTML='Look where things landed. <b style="font-weight:500;color:var(--text-primary)">good, bad, awful and great</b> sit together because they fill the same slot (“the movie was ___”). <b style="font-weight:500;color:var(--text-primary)">not</b> sits with never, i, we and did, its usual neighbours. <b style="font-weight:500;color:var(--text-primary)">movie</b> and film overlap. Word2Vec learns slots, not meaning.';}},30);}
+function reset(){if(timer)auto();if(fft){clearInterval(fft);fft=null;}busy=false;seed=12345;
+ W=vocab.map(()=>[rnd()-.5,rnd()-.5]);C=vocab.map(()=>[(rnd()-.5)*.5,(rnd()-.5)*.5]);st={e:0,si:0,p:0,n:0};
+ clearMarks();$('cnt').textContent='Not started';$('sent').innerHTML='';$('negs').innerHTML='';
+ $('why').textContent='Every word starts with random numbers. Word2Vec reads raw sentences with no labels. Press Next step to slide the window, or train all passes at once.';render();}
+build();reset();
+</script>

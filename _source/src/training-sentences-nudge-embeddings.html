@@ -1,0 +1,85 @@
+<style>
+.chip{display:inline-block;font-family:var(--font-mono);font-size:14px;padding:3px 8px;border-radius:6px;background:var(--bg-neutral);border:0.5px solid var(--border);margin:0 4px 6px 0;color:var(--text-primary)}
+.chip.hit{background:#FAEEDA;color:#633806;border-color:#BA7517}
+.chip.mask{background:#FAECE7;color:#712B13;border-color:#D85A30}
+[data-mode="dark"] .chip.hit{background:#633806;color:#FAEEDA}
+[data-mode="dark"] .chip.mask{background:#712B13;color:#FAECE7}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--text-secondary);margin:4px 0 8px}
+.meta b{font-weight:500;color:var(--text-primary)}
+.hul{transition:opacity .6s}
+</style>
+<h2 class="sr-only">Interactive: training sentences one at a time, showing the model's guess, the error, and which word embeddings get nudged toward their eventual clusters.</h2>
+<div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px;min-height:150px">
+<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:8px"><span id="cnt">Not started</span><span id="task"></span></div>
+<div id="sent"></div>
+<div class="meta" id="meta"></div>
+<p id="why" style="margin:0;font-size:14px;line-height:1.6;color:var(--text-secondary)">Every word starts at a random spot. Press Next sentence to start training.</p>
+</div>
+<svg width="100%" viewBox="0 0 680 350" role="img" style="margin-top:10px"><title>Embedding map</title><desc>Word positions in a two-dimensional embedding space. Each training sentence moves the words it blames, with an arrow showing the latest nudge and dotted trails showing earlier ones.</desc>
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="hulls"></g><g id="trails"></g><g id="arrows"></g><g id="pts"></g></svg>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--text-secondary)">
+<button onclick="next()">Next sentence <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+<button id="ap" onclick="auto()"><i class="ti ti-player-play" aria-hidden="true"></i> Auto-play</button>
+<button onclick="reset()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+<span style="flex:1"></span>
+<span><span style="display:inline-block;width:14px;height:2px;background:#EF9F27;vertical-align:3px"></span> This sentence's nudge</span>
+<span><span style="display:inline-block;width:14px;border-top:1.5px dotted #888780;vertical-align:3px"></span> Earlier nudges</span>
+</div>
+<script>
+const groups=[
+{name:"What we call “negators”",cx:170,cy:110,ly:28,w:[["not",-30,-28],["never",22,-38],["no",-42,10],["hardly",12,8],["isn't",-10,40]]},
+{name:"Positive words",cx:510,cy:110,ly:28,w:[["good",-40,-30],["great",20,-36],["excellent",-36,12],["fun",34,6]]},
+{name:"Negative words",cx:510,cy:250,ly:338,w:[["bad",-40,-30],["awful",18,-36],["boring",-35,12],["terrible",10,14]]},
+{name:"Film words",cx:170,cy:250,ly:338,w:[["movie",-35,-30],["film",25,-34],["plot",-40,10],["actor",20,8]]}];
+const S=[
+{t:"The movie was not good",k:"Sentiment",g:"positive",a:"negative",n:["not","movie"],why:"“good” pulled the guess toward positive. The error flows back, and “not” takes much of the blame, so it moves toward a spot where it can flip the word after it. “movie” gets a small push too."},
+{t:"The food was never good",k:"Sentiment",g:"positive",a:"negative",n:["never"],why:"Same mistake as with “not”, so “never” gets the same kind of correction and starts drifting toward “not”."},
+{t:"What a great film",k:"Sentiment",g:"positive",a:"positive",n:["great","film"],why:"Right answer, so the nudges are small: “great” edges toward the words that keep getting positive labels."},
+{t:"I did ___ enjoy the plot",k:"Fill the mask",g:"really",a:"not",n:["not","plot"],why:"The slot in “did ___ enjoy” fits “not”. Guessing wrong pulls “not” toward words that fit that same slot."},
+{t:"The plot was boring",k:"Sentiment",g:"positive",a:"negative",n:["boring","plot"],why:"“boring” had no direction yet. It moves toward other words that come with negative labels."},
+{t:"She ___ watches a movie alone",k:"Fill the mask",g:"often",a:"never",n:["never"],why:"“never” fills the same kinds of slots as “not” (“did ___ enjoy”, “___ watches”), so it lands in the same neighbourhood."},
+{t:"The actor was hardly convincing",k:"Sentiment",g:"positive",a:"negative",n:["hardly","actor"],why:"“hardly” flips meaning the way “not” and “never” do, so the same correction pulls it into their group."},
+{t:"This is not a bad movie",k:"Sentiment",g:"negative",a:"positive",n:["not","bad"],why:"This time “not” flips a negative word into a positive one. That pushes “not” toward a general “flip whatever follows” role, not just “make it negative”."},
+{t:"The ending isn't fun",k:"Sentiment",g:"positive",a:"negative",n:["isn't","fun"],why:"Another flip, so “isn't” joins the negators. “fun” settles as positive, which is exactly why flipping it mattered."},
+{t:"An excellent ___ with a great cast",k:"Fill the mask",g:"meal",a:"film",n:["film","excellent"],why:"“cast” points to cinema, so “film” is pulled toward “movie” and “plot”. “excellent” drifts toward “great”."},
+{t:"That was an awful, terrible film",k:"Sentiment",g:"negative",a:"negative",n:["awful","terrible"],why:"Correct and confident, so only a gentle push for “awful” and “terrible” toward the negative group."},
+{t:"There is no fun in this plot",k:"Sentiment",g:"positive",a:"negative",n:["no"],why:"“no” before a positive word causes the familiar mistake, so it gets the negator correction too."},
+{t:"The movie was good",k:"Sentiment",g:"positive",a:"positive",n:["good"],why:"An easy example and a small nudge: “good” settles further among the positive words."},
+{t:"The ___ forgot his lines",k:"Fill the mask",g:"teacher",a:"actor",n:["actor"],why:"“forgot his lines” is film talk, so “actor” moves toward the film words."},
+{t:"It was a bad film",k:"Sentiment",g:"negative",a:"negative",n:["bad"],why:"Correct, so a small nudge toward the negative words."}];
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const W={},hs=[];let step=-1,busy=false,timer=null;
+function mk(tag,at,par){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);par.appendChild(e);return e;}
+function init(){let seed=11;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+ ['hulls','trails','arrows','pts'].forEach(i=>$(i).innerHTML='');hs.length=0;
+ groups.forEach(g=>{const c=mk('circle',{cx:g.cx,cy:g.cy,r:72,fill:'none','stroke-dasharray':'4 4','stroke-width':1,stroke:g.w[0][0]==='not'?'#EF9F27':'#888780',class:'hul',opacity:0},$('hulls'));
+  const t=mk('text',{class:'ts hul',x:g.cx,y:g.ly,'text-anchor':'middle',opacity:0},$('hulls'));t.textContent=g.name;hs.push(c,t);
+  g.w.forEach(([w,dx,dy])=>{const x=60+r()*520,y=50+r()*250;
+   const poly=mk('polyline',{fill:'none',stroke:'#888780','stroke-width':1,'stroke-dasharray':'1.5 3',opacity:.7},$('trails'));
+   const el=mk('g',{},$('pts'));const dot=mk('circle',{r:3.5,fill:'#888780'},el);const lb=mk('text',{class:'ts',x:8,y:4},el);lb.textContent=w;
+   W[w]={x,y,sx:x,sy:y,tx:g.cx+dx-10,ty:g.cy+dy,el,dot,lb,poly,tr:[[x,y]]};});});
+ for(const w in W)place(W[w]);}
+function place(p){p.el.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.y.toFixed(1)+')');}
+function hulls(){let d=0,d0=0;for(const w in W){const p=W[w];d+=Math.hypot(p.tx-p.x,p.ty-p.y);d0+=Math.hypot(p.tx-p.sx,p.ty-p.sy);}
+ const c=1-d/d0,o=Math.max(0,Math.min(1,(c-.55)/.35));hs.forEach(h=>h.setAttribute('opacity',o.toFixed(2)));}
+function card(s){const n=step+1;$('cnt').textContent='Sentence '+((step%S.length)+1)+' of '+S.length+' · pass '+(Math.floor(step/S.length)+1);
+ $('task').textContent='Task: '+s.k;
+ $('sent').innerHTML=s.t.split(' ').map(tok=>{if(tok==='___')return '<span class="chip mask">[MASK]</span>';const nm=tok.toLowerCase().replace(/[^a-z']/g,'');return '<span class="chip'+(s.n.includes(nm)?' hit':'')+'">'+tok+'</span>';}).join('');
+ const wrong=s.g!==s.a;
+ $('meta').innerHTML='<span>Model guessed <b>'+s.g+'</b></span><span>Correct <b>'+s.a+'</b></span><span>Error <b style="color:var(--text-'+(wrong?'danger':'success')+')">'+(wrong?'big, so a big nudge':'small, so a small nudge')+'</b></span>';
+ $('why').textContent=s.why;}
+function next(){if(busy)return;busy=true;step++;const s=S[step%S.length];card(s);const f=s.g!==s.a?0.42:0.18;
+ $('arrows').innerHTML='';for(const w in W){W[w].dot.setAttribute('fill','#888780');W[w].dot.setAttribute('r',3.5);W[w].lb.setAttribute('class','ts');}
+ const mv=s.n.map(w=>{const p=W[w];const nx=p.x+(p.tx-p.x)*f,ny=p.y+(p.ty-p.y)*f;
+  if(Math.hypot(nx-p.x,ny-p.y)>6)mk('line',{x1:p.x,y1:p.y,x2:nx,y2:ny,stroke:'#EF9F27','stroke-width':1.5,'marker-end':'url(#arw)'},$('arrows'));
+  p.dot.setAttribute('fill','#EF9F27');p.dot.setAttribute('r',5);p.lb.setAttribute('class','th');return {p,ox:p.x,oy:p.y,nx,ny};});
+ const st=performance.now();
+ (function fr(now){const k=Math.min(1,(now-st)/650),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  mv.forEach(m=>{m.p.x=m.ox+(m.nx-m.ox)*e;m.p.y=m.oy+(m.ny-m.oy)*e;place(m.p);});
+  if(k<1)requestAnimationFrame(fr);else{mv.forEach(m=>{m.p.tr.push([m.nx,m.ny]);m.p.poly.setAttribute('points',m.p.tr.map(q=>q.join(',')).join(' '));});hulls();busy=false;}})(st);}
+function auto(){if(timer){clearInterval(timer);timer=null;$('ap').innerHTML='<i class="ti ti-player-play" aria-hidden="true"></i> Auto-play';}
+ else{next();timer=setInterval(next,3800);$('ap').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i> Pause';}}
+function reset(){if(timer)auto();step=-1;busy=false;init();$('cnt').textContent='Not started';$('task').textContent='';$('sent').innerHTML='';$('meta').innerHTML='';$('why').textContent='Every word starts at a random spot. Press Next sentence to start training.';}
+init();
+</script>

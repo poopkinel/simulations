@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeddings finding their groups · Gen AI and LLMs</title>
+<meta name="description" content="Words start at random and drift into clusters as training goes on (illustrative).">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script>
+(function(){var m;try{m=localStorage.getItem('sim-mode')}catch(e){}
+if(!m)m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-mode',m);})();
+function sendPrompt(){}
+function openLink(u){window.open(u,'_blank','noopener')}
+function toggleMode(){var d=document.documentElement,m=d.getAttribute('data-mode')==='dark'?'light':'dark';d.setAttribute('data-mode',m);try{localStorage.setItem('sim-mode',m)}catch(e){}}
+</script>
+</head>
+<body>
+<button class="toggle" onclick="toggleMode()" aria-label="Toggle light or dark mode"><i class="ti ti-contrast-2" aria-hidden="true"></i></button>
+<main class="page">
+<p class="crumb"><a href="../">← Gen AI and LLMs simulations</a></p>
+<h1>Embeddings finding their groups</h1>
+<p class="lede">Words start at random and drift into clusters as training goes on (illustrative).</p>
+<div class="stage">
+<h2 class="sr-only">Animation of word embeddings starting at random positions and moving into clusters during training: negators, positive words, negative words, and film words.</h2>
+<svg id="sv" width="100%" viewBox="0 0 680 380" role="img"><title>Word embeddings clustering during training</title><desc>Words start scattered randomly. As training progresses, words that behave alike move together, forming clusters for negators, positive words, negative words and film words.</desc>
+<g id="hulls"></g><g id="pts"></g></svg>
+<div style="display:flex;align-items:center;gap:12px;margin-top:8px;font-size:13px;color:var(--text-secondary)">
+<button id="pb" onclick="play()"><i class="ti ti-player-play" aria-hidden="true"></i> Train</button>
+<span>Training</span>
+<input type="range" id="sl" min="0" max="100" step="1" value="0" style="flex:1" oninput="t=this.value/100;draw()">
+<span id="rd" style="min-width:110px;text-align:right">Step 0</span>
+</div>
+<script>
+const groups=[
+{name:"What we call “negators”",cx:175,cy:125,w:[["not",-30,-28],["never",22,-38],["no",-42,10],["hardly",18,8],["isn't",-10,40]]},
+{name:"Positive words",cx:510,cy:125,w:[["good",-40,-30],["great",20,-36],["excellent",-30,12],["fun",40,6],["loved",0,40]]},
+{name:"Negative words",cx:510,cy:285,w:[["bad",-40,-30],["awful",18,-36],["boring",-35,12],["terrible",15,10],["dull",-5,42]]},
+{name:"Film words",cx:175,cy:285,w:[["movie",-35,-30],["film",25,-34],["plot",-40,10],["actor",20,8],["scene",-8,42]]}];
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const NS='http://www.w3.org/2000/svg';const pts=document.getElementById('pts'),hulls=document.getElementById('hulls');
+const items=[],hs=[];
+groups.forEach(g=>{
+ const c=document.createElementNS(NS,'circle');c.setAttribute('cx',g.cx);c.setAttribute('cy',g.cy);c.setAttribute('r',72);
+ c.setAttribute('fill','none');c.setAttribute('stroke-dasharray','4 4');c.setAttribute('stroke-width','1');
+ c.setAttribute('stroke',g.w[0][0]==='not'?'#EF9F27':'#888780');
+ const tx=document.createElementNS(NS,'text');tx.setAttribute('class','ts');tx.setAttribute('x',g.cx);tx.setAttribute('y',g.cy-82);tx.setAttribute('text-anchor','middle');tx.textContent=g.name;
+ hulls.appendChild(c);hulls.appendChild(tx);hs.push(c,tx);
+ g.w.forEach(([word,dx,dy])=>{
+  const gg=document.createElementNS(NS,'g');
+  const d=document.createElementNS(NS,'circle');d.setAttribute('r',word==='not'?5:3.5);
+  const neg=g.w[0][0]==='not';d.setAttribute('fill',neg?'#EF9F27':'#888780');
+  const l=document.createElementNS(NS,'text');l.setAttribute('class',word==='not'?'th':'ts');l.setAttribute('x',8);l.setAttribute('y',4);l.textContent=word;
+  gg.appendChild(d);gg.appendChild(l);pts.appendChild(gg);
+  items.push({el:gg,sx:60+rnd()*540,sy:50+rnd()*300,tx:g.cx+dx-10,ty:g.cy+dy});
+ });});
+let t=0,anim=null;
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function draw(){const e=ease(t);
+ items.forEach(p=>{const x=p.sx+(p.tx-p.sx)*e,y=p.sy+(p.ty-p.sy)*e;p.el.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');});
+ const o=Math.max(0,(t-.8)/.2);hs.forEach(h=>h.setAttribute('opacity',o.toFixed(2)));
+ document.getElementById('rd').textContent='Step '+Math.round(t*1000000).toLocaleString();
+ document.getElementById('sl').value=Math.round(t*100);}
+function play(){if(anim)return;if(t>=1)t=0;const st=performance.now()-t*4000;
+ anim=setInterval(()=>{t=Math.min(1,(performance.now()-st)/4000);draw();if(t>=1){clearInterval(anim);anim=null;}},30);}
+draw();
+</script>
+
+</div>
+<nav class="foot"><a href="../masked-language-modeling/">← Masked language modeling</a><a href="../training-sentences-nudge-embeddings/">Training sentences nudge embeddings →</a></nav>
+</main>
+</body>
+</html>
