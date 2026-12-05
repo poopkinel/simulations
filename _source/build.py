@@ -98,8 +98,7 @@ for i, (slug, t, d) in enumerate(flat):
     (sec / slug).mkdir()
     (sec / slug / "index.html").write_text(page(slug, t, d, flat[i-1] if i else None, flat[i+1] if i+1 < len(flat) else None), encoding="utf-8")
 (sec / "index.html").write_text(index(), encoding="utf-8")
-(OUT / "index.html").write_text('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Simulations</title><meta http-equiv="refresh" content="0; url=/gen-ai-and-llms/"></head><body><a href="/gen-ai-and-llms/">Gen AI and LLMs simulations</a></body></html>\n', encoding="utf-8")
-(OUT / "CNAME").write_text("simulations.ophek.co.il\n")
+(OUT / "index.html").write_text('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Simulations</title><meta http-equiv="refresh" content="0; url=gen-ai-and-llms/"></head><body><a href="gen-ai-and-llms/">Gen AI and LLMs simulations</a></body></html>\n', encoding="utf-8")
 (OUT / ".nojekyll").write_text("")
 missing = {p.stem for p in SRC.glob("*.html")} - {s for s, _, _ in flat}
 print("pages:", len(flat), "unlisted src:", missing or "none")
